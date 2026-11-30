@@ -104,11 +104,12 @@ h2 {
 pre {
   margin: 0;
   padding: 1rem 1.15rem;
-  overflow-x: auto;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
   font: 0.875rem/1.7 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 code { font: inherit; }
