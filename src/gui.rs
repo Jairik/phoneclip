@@ -4,6 +4,8 @@
 //! text and two buttons, drawn with a pre-rendered glyph atlas.
 //! It only redraws on input, server events and the 1 Hz countdown.
 
+mod hyprland;
+
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -98,6 +100,22 @@ const LIGHT: Palette = Palette {
     border: 0xFF78_7D85,
 };
 
+struct Accent {
+    normal: (u32, u32),
+    hover: (u32, u32),
+}
+
+impl Accent {
+    fn new(background: u32) -> Self {
+        let text = readable_text(background);
+        let hover = blend(text, background, 2);
+        Self {
+            normal: (background, text),
+            hover: (hover, readable_text(hover)),
+        }
+    }
+}
+
 // Printable ASCII in code-point order, with an advance followed by 4-bit coverage.
 const GLYPH_HEIGHT: u32 = 18;
 const GLYPH_ROW_BYTES: usize = 8;
@@ -135,7 +153,12 @@ pub struct Ui {
 impl Ui {
     /// Connect to the compositor and map the window. Fails fast (e.g. no
     /// Wayland session) so the caller can fall back to terminal mode.
-    pub fn new(url: &str, clipboard: Clipboard, theme: Theme) -> Result<Ui, String> {
+    pub fn new(
+        url: &str,
+        clipboard: Clipboard,
+        theme: Theme,
+        accent: Option<u32>,
+    ) -> Result<Ui, String> {
         let conn = Connection::connect_to_env().map_err(|e| format!("wayland: {e}"))?;
         let (globals, queue) = registry_queue_init(&conn).map_err(|e| format!("wayland: {e}"))?;
         let qh = queue.handle();
@@ -181,6 +204,7 @@ impl Ui {
                 Theme::Charcoal => &CHARCOAL,
                 Theme::Light => &LIGHT,
             },
+            accent: accent.or_else(hyprland::accent).map(Accent::new),
             url: url.to_string(),
             clipboard,
             link_copied_until: None,
@@ -270,6 +294,7 @@ struct App {
     hover: Option<Button>,
     qr: QrCode,
     palette: &'static Palette,
+    accent: Option<Accent>,
     url: String,
     clipboard: Clipboard,
     link_copied_until: Option<Instant>,
@@ -419,10 +444,12 @@ impl App {
         };
         for (b, label) in [(Button::CopyLink, copy_label), (Button::Cancel, "Cancel")] {
             let (x, y, w, h) = button_rect(b);
-            let background = if self.hover == Some(b) {
-                palette.hover
-            } else {
-                palette.button
+            let hovered = self.hover == Some(b);
+            let (background, foreground) = match (b, &self.accent, hovered) {
+                (Button::CopyLink, Some(accent), true) => accent.hover,
+                (Button::CopyLink, Some(accent), false) => accent.normal,
+                (_, _, true) => (palette.hover, palette.fg),
+                (_, _, false) => (palette.button, palette.fg),
             };
             c.fill(x, y, w, h, palette.border);
             c.fill(x + 1, y + 1, w - 2, h - 2, background);
@@ -430,7 +457,7 @@ impl App {
                 label,
                 x + (w - text_width(label)) / 2,
                 y + (h - GLYPH_HEIGHT) / 2,
-                palette.fg,
+                foreground,
                 background,
             );
         }
@@ -476,6 +503,25 @@ fn blend(fg: u32, bg: u32, alpha: u32) -> u32 {
         color |= channel << shift;
     }
     color
+}
+
+fn readable_text(background: u32) -> u32 {
+    let linear_channel = |shift: u32| {
+        let srgb = f64::from((background >> shift) & 0xFF) / 255.0;
+        if srgb <= 0.04045 {
+            srgb / 12.92
+        } else {
+            ((srgb + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let luminance =
+        0.2126 * linear_channel(16) + 0.7152 * linear_channel(8) + 0.0722 * linear_channel(0);
+    // At this luminance black and white give equal contrast.
+    if luminance >= 0.17913 {
+        0xFF00_0000
+    } else {
+        0xFFFF_FFFF
+    }
 }
 
 struct Canvas<'a> {

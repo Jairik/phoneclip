@@ -23,3 +23,4 @@ clipboard_format = "png"   # "png" (pastes everywhere) or "original" (keep JPEG/
 notifications = true       # notify-send, if installed
 qr_mode = "window"         # or "terminal"
 theme = "charcoal"         # or "light"
+# accent = "#6495ED"       # by default use Hyprland's active border color

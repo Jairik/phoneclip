@@ -1,0 +1,46 @@
+# Main pushes publish previews. Version tags publish the stable download.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          # Wayland keyboard support links against libxkbcommon.
+          sudo apt-get update -qq
+          sudo apt-get install -y libxkbcommon-dev
+      - name: Build and test
+        env:
+          RUST_TEST_THREADS: 1
+        run: |
+          # Test with the locked dependencies before packaging the binary.
+          cargo test --locked
+          make dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Use a reproducible preview tag for each main commit.
+          archives=(dist/phoneclip-*-x86_64-linux.tar.gz)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            gh release create "$GITHUB_REF_NAME" "${archives[@]}" \
+              --verify-tag --generate-notes --latest
+          else
+            tag="main-${GITHUB_SHA:0:12}"
+            gh release create "$tag" "${archives[@]}" \
+              --target "$GITHUB_SHA" --prerelease --latest=false \
+              --notes "Build of commit $GITHUB_SHA."
+          fi

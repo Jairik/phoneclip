@@ -41,6 +41,7 @@ pub struct Config {
     pub notifications: bool,
     pub qr_mode: QrMode,
     pub theme: Theme,
+    pub accent: Option<u32>,
     pub verbose: bool,
 }
 
@@ -63,6 +64,7 @@ impl Default for Config {
             notifications: true,
             qr_mode: QrMode::Window,
             theme: Theme::Charcoal,
+            accent: None,
             verbose: false,
         }
     }
@@ -322,6 +324,16 @@ impl Config {
                         }
                     }
                 }
+                "desktop.accent" => {
+                    let value = want_str(&key, v)?;
+                    let digits = value
+                        .strip_prefix('#')
+                        .filter(|s| s.len() == 6 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+                        .ok_or_else(|| format!("{key}: expected a color like #6495ED"))?;
+                    self.accent = u32::from_str_radix(digits, 16)
+                        .ok()
+                        .map(|rgb| rgb | 0xFF00_0000);
+                }
                 _ => warnings.push(format!("unknown config key {key:?} ignored")),
             }
         }
@@ -496,6 +508,17 @@ theme = "light"
         let error = run("", Some("[desktop]\ntheme = \"blue\"")).unwrap_err();
         assert!(error.contains("desktop.theme"));
         assert!(error.contains("expected charcoal or light"));
+    }
+
+    #[test]
+    fn accent_accepts_only_hex_rgb() {
+        assert_eq!(run("", None).unwrap().accent, None);
+        let config = run("", Some("[desktop]\naccent = \"#6495eD\"")).unwrap();
+        assert_eq!(config.accent, Some(0xFF64_95ED));
+        for value in ["#abc", "#ffgg12", "#-a1234", "6495ed", "#6495edff"] {
+            let error = run("", Some(&format!("[desktop]\naccent = \"{value}\""))).unwrap_err();
+            assert!(error.contains("desktop.accent"));
+        }
     }
 
     #[test]
