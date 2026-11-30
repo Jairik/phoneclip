@@ -32,7 +32,7 @@ body {
   justify-content: center;
 }
 
-main { width: 100%; max-width: 56rem; }
+main { width: 100%; max-width: 56rem; min-width: 0; }
 
 .hero {
   display: grid;
