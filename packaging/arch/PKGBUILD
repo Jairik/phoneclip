@@ -36,6 +36,7 @@ package() {
   cd "$pkgname-$pkgver"
   install -Dm755 target/release/phoneclip "$pkgdir/usr/bin/phoneclip"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 OFL-NotoSans.txt "$pkgdir/usr/share/licenses/$pkgname/OFL-NotoSans.txt"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 config.example.toml "$pkgdir/usr/share/doc/$pkgname/config.example.toml"
   install -Dm644 contrib/hyprland/phoneclip.lua "$pkgdir/usr/share/doc/$pkgname/hyprland/phoneclip.lua"

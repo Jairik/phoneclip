@@ -31,8 +31,9 @@ benchmark:
 # Prebuilt tarball for machines without a Rust toolchain.
 dist: build
 	rm -rf dist/phoneclip-$(VERSION)
-	mkdir -p dist/phoneclip-$(VERSION)
-	cp target/release/phoneclip README.md LICENSE config.example.toml dist/phoneclip-$(VERSION)/
+	mkdir -p dist/phoneclip-$(VERSION)/docs
+	cp target/release/phoneclip README.md LICENSE OFL-NotoSans.txt config.example.toml dist/phoneclip-$(VERSION)/
+	cp -r docs/screenshots dist/phoneclip-$(VERSION)/docs/
 	cp -r contrib dist/phoneclip-$(VERSION)/
 	tar -C dist -czf dist/phoneclip-$(VERSION)-x86_64-linux.tar.gz phoneclip-$(VERSION)
 	@echo "dist/phoneclip-$(VERSION)-x86_64-linux.tar.gz"

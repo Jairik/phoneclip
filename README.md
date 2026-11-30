@@ -21,3 +21,11 @@ Run `phoneclip` and scan the QR code. LAN mode uses plain HTTP. For encrypted tr
 For `Super+Shift+P`, use the [Hyprland Lua example](contrib/hyprland/phoneclip.lua) or the [Hyprland config example](contrib/hyprland/phoneclip.conf).
 
 Run `phoneclip --help` for options or `phoneclip doctor` to check your setup.
+
+## Themes
+
+The popup defaults to charcoal. Set `theme = "light"` under `[desktop]` in `~/.config/phoneclip/config.toml` for the light preset. [Example config](config.example.toml)
+
+| Charcoal | Light |
+| --- | --- |
+| ![Charcoal phoneclip popup](docs/screenshots/charcoal.png) | ![Light phoneclip popup](docs/screenshots/light.png) |

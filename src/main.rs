@@ -154,7 +154,7 @@ fn run(cfg: &Config) -> u8 {
 
     #[cfg(feature = "gui")]
     if cfg.qr_mode == QrMode::Window {
-        match phoneclip::gui::Ui::new(&url, clipboard.clone()) {
+        match phoneclip::gui::Ui::new(&url, clipboard.clone(), cfg.theme) {
             Ok(ui) => {
                 if let Err(e) = server::spawn(listener, session.clone(), server_cfg, ui.notifier())
                 {

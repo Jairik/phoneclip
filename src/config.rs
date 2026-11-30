@@ -16,6 +16,12 @@ pub enum QrMode {
     Terminal,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Theme {
+    Charcoal,
+    Light,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     pub timeout: Duration,
@@ -34,6 +40,7 @@ pub struct Config {
     pub clipboard_format: OutputFormat,
     pub notifications: bool,
     pub qr_mode: QrMode,
+    pub theme: Theme,
     pub verbose: bool,
 }
 
@@ -55,6 +62,7 @@ impl Default for Config {
             clipboard_format: OutputFormat::Png,
             notifications: true,
             qr_mode: QrMode::Window,
+            theme: Theme::Charcoal,
             verbose: false,
         }
     }
@@ -303,6 +311,17 @@ impl Config {
                         other => return Err(format!("{key}: unknown mode {other:?}")),
                     }
                 }
+                "desktop.theme" => {
+                    self.theme = match want_str(&key, v)?.as_str() {
+                        "charcoal" => Theme::Charcoal,
+                        "light" => Theme::Light,
+                        other => {
+                            return Err(format!(
+                                "{key}: unknown theme {other:?} (expected charcoal or light)"
+                            ));
+                        }
+                    }
+                }
                 _ => warnings.push(format!("unknown config key {key:?} ignored")),
             }
         }
@@ -449,11 +468,14 @@ preserve_quality = true
 [desktop]
 notifications = false
 qr_mode = "terminal"
+theme = "light"
 "#;
 
     #[test]
     fn defaults_without_file() {
-        assert_eq!(run("", None).unwrap(), Config::default());
+        let c = run("", None).unwrap();
+        assert_eq!(c, Config::default());
+        assert_eq!(c.theme, Theme::Charcoal);
     }
 
     #[test]
@@ -466,6 +488,14 @@ qr_mode = "terminal"
         assert!(c.preview);
         assert!(!c.notifications);
         assert_eq!(c.qr_mode, QrMode::Terminal);
+        assert_eq!(c.theme, Theme::Light);
+    }
+
+    #[test]
+    fn invalid_theme_reports_supported_presets() {
+        let error = run("", Some("[desktop]\ntheme = \"blue\"")).unwrap_err();
+        assert!(error.contains("desktop.theme"));
+        assert!(error.contains("expected charcoal or light"));
     }
 
     #[test]

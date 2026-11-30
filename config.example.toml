@@ -22,3 +22,4 @@ clipboard_format = "png"   # "png" (pastes everywhere) or "original" (keep JPEG/
 [desktop]
 notifications = true       # notify-send, if installed
 qr_mode = "window"         # or "terminal"
+theme = "charcoal"         # or "light"

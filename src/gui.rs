@@ -1,13 +1,12 @@
 //! The QR window: a plain xdg-toplevel drawn into a shared-memory buffer.
 //!
 //! No toolkit, no GPU, no font stack. The UI is a QR code, three lines of
-//! text and two buttons, which a CPU blit of an 8x8 bitmap font covers.
+//! text and two buttons, drawn with a pre-rendered glyph atlas.
 //! It only redraws on input, server events and the 1 Hz countdown.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use font8x8::legacy::BASIC_LEGACY;
 use qrcodegen::QrCode;
 use smithay_client_toolkit::reexports::calloop::channel::{self, Channel};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
@@ -45,6 +44,7 @@ use smithay_client_toolkit::{
 };
 
 use crate::clipboard::Clipboard;
+use crate::config::Theme;
 use crate::server::Notify;
 use crate::session::{Controller, Event, Outcome, Session};
 use crate::vlog;
@@ -64,14 +64,45 @@ const GAP: u32 = 12;
 // Keep QR contrast independent of the popup palette.
 const QR_BG: u32 = 0xFFFF_FFFF;
 const QR_INK: u32 = 0xFF00_0000;
-const BG: u32 = 0xFF25_272A;
-const FG: u32 = 0xFFF2_F0EB;
-const MUTED: u32 = 0xFFAE_B4BE;
-const OK: u32 = 0xFF91_D8AD;
-const ERR: u32 = 0xFFF2_A3A0;
-const BTN_BG: u32 = 0xFF30_343A;
-const BTN_HOVER: u32 = 0xFF3B_4149;
-const BTN_BORDER: u32 = 0xFF6A_717A;
+
+struct Palette {
+    bg: u32,
+    fg: u32,
+    muted: u32,
+    ok: u32,
+    err: u32,
+    button: u32,
+    hover: u32,
+    border: u32,
+}
+
+const CHARCOAL: Palette = Palette {
+    bg: 0xFF25_272A,
+    fg: 0xFFF2_F0EB,
+    muted: 0xFFAE_B4BE,
+    ok: 0xFF91_D8AD,
+    err: 0xFFF2_A3A0,
+    button: 0xFF30_343A,
+    hover: 0xFF3B_4149,
+    border: 0xFF6A_717A,
+};
+
+const LIGHT: Palette = Palette {
+    bg: 0xFFF3_F1ED,
+    fg: 0xFF20_252B,
+    muted: 0xFF51_5863,
+    ok: 0xFF19_623E,
+    err: 0xFFA4_2D35,
+    button: 0xFFE7_E5E1,
+    hover: 0xFFDC_D9D3,
+    border: 0xFF78_7D85,
+};
+
+// Printable ASCII in code-point order, with an advance followed by 4-bit coverage.
+const GLYPH_HEIGHT: u32 = 18;
+const GLYPH_ROW_BYTES: usize = 8;
+const GLYPH_BYTES: usize = 1 + GLYPH_HEIGHT as usize * GLYPH_ROW_BYTES;
+const FONT: &[u8; 95 * GLYPH_BYTES] = include_bytes!("gui/noto-sans-16.bin");
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Button {
@@ -104,7 +135,7 @@ pub struct Ui {
 impl Ui {
     /// Connect to the compositor and map the window. Fails fast (e.g. no
     /// Wayland session) so the caller can fall back to terminal mode.
-    pub fn new(url: &str, clipboard: Clipboard) -> Result<Ui, String> {
+    pub fn new(url: &str, clipboard: Clipboard, theme: Theme) -> Result<Ui, String> {
         let conn = Connection::connect_to_env().map_err(|e| format!("wayland: {e}"))?;
         let (globals, queue) = registry_queue_init(&conn).map_err(|e| format!("wayland: {e}"))?;
         let qh = queue.handle();
@@ -146,6 +177,10 @@ impl Ui {
             pointer_pos: (0.0, 0.0),
             hover: None,
             qr: crate::qr::encode(url),
+            palette: match theme {
+                Theme::Charcoal => &CHARCOAL,
+                Theme::Light => &LIGHT,
+            },
             url: url.to_string(),
             clipboard,
             link_copied_until: None,
@@ -234,6 +269,7 @@ struct App {
     pointer_pos: (f64, f64),
     hover: Option<Button>,
     qr: QrCode,
+    palette: &'static Palette,
     url: String,
     clipboard: Clipboard,
     link_copied_until: Option<Instant>,
@@ -332,9 +368,10 @@ impl App {
             h: bh,
             s,
         };
-        c.fill(0, 0, W, H, BG);
+        let palette = self.palette;
+        c.fill(0, 0, W, H, palette.bg);
 
-        c.text_center("Scan with your phone", 22, 2, FG);
+        c.text_center("Scan with your phone", 20, palette.fg, palette.bg);
 
         // QR code with a 4-module quiet zone, integer module size.
         c.fill((W - QR_BOX) / 2, QR_TOP, QR_BOX, QR_BOX, QR_BG);
@@ -358,20 +395,20 @@ impl App {
         }
 
         let (status, color) = match &self.ctl {
-            Some(ctl) if ctl.status.starts_with("Failed") => (ctl.status.clone(), ERR),
-            Some(ctl) if ctl.copies() > 0 => (ctl.status.clone(), OK),
-            Some(ctl) => (ctl.status.clone(), FG),
-            None => ("Starting...".into(), FG),
+            Some(ctl) if ctl.status.starts_with("Failed") => (&*ctl.status, palette.err),
+            Some(ctl) if ctl.copies() > 0 => (&*ctl.status, palette.ok),
+            Some(ctl) => (&*ctl.status, palette.fg),
+            None => ("Starting...", palette.fg),
         };
-        c.text_wrapped(&status, QR_TOP + QR_BOX + 14, 2, color);
+        c.text_wrapped(status, QR_TOP + QR_BOX + 14, color, palette.bg);
 
         if let Some(ctl) = &self.ctl {
             let left = ctl.remaining(Instant::now()).as_secs();
             c.text_center(
                 &format!("Expires in {}:{:02}", left / 60, left % 60),
                 412,
-                2,
-                MUTED,
+                palette.muted,
+                palette.bg,
             );
         }
 
@@ -382,22 +419,27 @@ impl App {
         };
         for (b, label) in [(Button::CopyLink, copy_label), (Button::Cancel, "Cancel")] {
             let (x, y, w, h) = button_rect(b);
-            c.fill(x, y, w, h, BTN_BORDER);
-            c.fill(
-                x + 1,
-                y + 1,
-                w - 2,
-                h - 2,
-                if self.hover == Some(b) {
-                    BTN_HOVER
-                } else {
-                    BTN_BG
-                },
+            let background = if self.hover == Some(b) {
+                palette.hover
+            } else {
+                palette.button
+            };
+            c.fill(x, y, w, h, palette.border);
+            c.fill(x + 1, y + 1, w - 2, h - 2, background);
+            c.text(
+                label,
+                x + (w - text_width(label)) / 2,
+                y + (h - GLYPH_HEIGHT) / 2,
+                palette.fg,
+                background,
             );
-            let tw = text_width(label, 2);
-            c.text(label, x + (w - tw) / 2, y + (h - 16) / 2, 2, FG);
         }
-        c.text_center("Esc to cancel", BTN_Y + BTN_H + 10, 1, MUTED);
+        c.text_center(
+            "Esc to cancel",
+            BTN_Y + BTN_H + 5,
+            palette.muted,
+            palette.bg,
+        );
 
         let surface = self.window.wl_surface();
         surface.set_buffer_scale(s as i32);
@@ -416,17 +458,24 @@ impl App {
     }
 }
 
-fn text_width(t: &str, scale: u32) -> u32 {
-    t.chars().count() as u32 * 8 * scale
+fn glyph(ch: char) -> &'static [u8; GLYPH_BYTES] {
+    let ch = if (' '..='~').contains(&ch) { ch } else { '?' };
+    &FONT.as_chunks::<GLYPH_BYTES>().0[ch as usize - ' ' as usize]
 }
 
-/// Replace characters the 8x8 ASCII font lacks.
-fn ascii(t: &str) -> String {
-    t.replace('…', "...")
-        .replace('✓', "")
-        .chars()
-        .map(|c| if c.is_ascii() { c } else { '?' })
-        .collect()
+fn text_width(t: &str) -> u32 {
+    t.chars().map(|ch| u32::from(glyph(ch)[0])).sum()
+}
+
+fn blend(fg: u32, bg: u32, alpha: u32) -> u32 {
+    let mut color = 0xFF00_0000;
+    for shift in [0, 8, 16] {
+        let fg = (fg >> shift) & 0xFF;
+        let bg = (bg >> shift) & 0xFF;
+        let channel = (fg * alpha + bg * (15 - alpha) + 7) / 15;
+        color |= channel << shift;
+    }
+    color
 }
 
 struct Canvas<'a> {
@@ -455,51 +504,64 @@ impl Canvas<'_> {
         }
     }
 
-    fn text(&mut self, t: &str, x: u32, y: u32, scale: u32, color: u32) {
-        let sc = scale * self.s;
-        let (mut cx, cy) = (x * self.s, y * self.s);
+    fn text(&mut self, t: &str, x: u32, y: u32, fg: u32, bg: u32) {
+        let colors: [u32; 16] = std::array::from_fn(|alpha| blend(fg, bg, alpha as u32));
+        let s = self.s;
+        let (mut cx, cy) = (x * s, y * s);
         for ch in t.chars() {
-            let glyph = BASIC_LEGACY[(ch as usize).min(127)];
-            for (row, bits) in glyph.iter().enumerate() {
-                for col in 0..8 {
-                    if bits >> col & 1 == 1 {
-                        self.fill_raw(cx + col * sc, cy + row as u32 * sc, sc, sc, color);
+            let glyph = glyph(ch);
+            let (rows, _) = glyph[1..].as_chunks::<GLYPH_ROW_BYTES>();
+            for (row, pixels) in rows.iter().enumerate() {
+                for (i, &pair) in pixels.iter().enumerate() {
+                    for (offset, alpha) in [pair >> 4, pair & 0x0F].into_iter().enumerate() {
+                        if alpha != 0 {
+                            let col = (2 * i + offset) as u32;
+                            self.fill_raw(
+                                cx + col * s,
+                                cy + row as u32 * s,
+                                s,
+                                s,
+                                colors[alpha as usize],
+                            );
+                        }
                     }
                 }
             }
-            cx += 8 * sc;
+            cx += u32::from(glyph[0]) * s;
         }
     }
 
-    fn text_center(&mut self, t: &str, y: u32, scale: u32, color: u32) {
-        let t = ascii(t);
-        let x = W.saturating_sub(text_width(&t, scale)) / 2;
-        self.text(&t, x, y, scale, color);
+    fn text_center(&mut self, t: &str, y: u32, fg: u32, bg: u32) {
+        let x = W.saturating_sub(text_width(t)) / 2;
+        self.text(t, x, y, fg, bg);
     }
 
-    /// Word-wrap into at most two centred lines; long text drops to scale 1.
-    fn text_wrapped(&mut self, t: &str, y: u32, scale: u32, color: u32) {
-        let t = ascii(t);
-        let max_chars = ((W - 2 * MARGIN) / (8 * scale)) as usize;
+    /// Keep status text within the area above the countdown.
+    fn text_wrapped(&mut self, t: &str, y: u32, fg: u32, bg: u32) {
+        let t = t.replace('…', "...").replace('✓', "");
+        let max_width = W - 2 * MARGIN;
         let mut lines: Vec<String> = Vec::new();
         for word in t.split_whitespace() {
             match lines.last_mut() {
-                Some(l) if l.len() + 1 + word.len() <= max_chars => {
-                    l.push(' ');
-                    l.push_str(word);
+                Some(line)
+                    if text_width(line) + text_width(" ") + text_width(word) <= max_width =>
+                {
+                    line.push(' ');
+                    line.push_str(word);
                 }
                 _ => lines.push(word.to_string()),
             }
         }
-        if lines.len() > 2 || lines.iter().any(|l| l.len() > max_chars) {
-            if scale > 1 {
-                return self.text_wrapped(&t, y, 1, color);
-            }
-            lines.truncate(3);
-        }
-        for (i, l) in lines.iter().enumerate() {
-            let l: String = l.chars().take(max_chars).collect();
-            self.text_center(&l, y + i as u32 * (8 * scale + 4), scale, color);
+        for (i, line) in lines.iter().take(3).enumerate() {
+            let mut width = 0;
+            let line: String = line
+                .chars()
+                .take_while(|&ch| {
+                    width += u32::from(glyph(ch)[0]);
+                    width <= max_width
+                })
+                .collect();
+            self.text_center(&line, y + i as u32 * (GLYPH_HEIGHT + 2), fg, bg);
         }
     }
 }
