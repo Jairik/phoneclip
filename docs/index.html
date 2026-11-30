@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phoneclip — your phone as a Wayland camera</title>
+<meta name="description" content="Scan a QR code, take a photo, and paste it from your Wayland clipboard.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0f172a">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <header>
+    <h1>phoneclip</h1>
+    <p class="tagline">Scan a QR code, take a photo, and paste it from your Wayland clipboard.</p>
+  </header>
+
+  <img class="popup" src="popup.png" width="360" height="520"
+       alt="phoneclip popup showing a QR code, a waiting status, and Copy link and Cancel buttons">
+
+  <section aria-labelledby="install">
+    <h2 id="install">Arch Linux</h2>
+    <pre><code>git clone git@github.com:Jairik/phoneclip.git
+cd phoneclip
+make install</code></pre>
+    <p class="note">Rust and GitHub access required.</p>
+  </section>
+
+  <footer>
+    <nav aria-label="Project">
+      <a href="https://github.com/Jairik/phoneclip">Source</a>
+      <a href="https://github.com/Jairik/phoneclip/releases">Releases</a>
+    </nav>
+    <p class="note">Both require GitHub access.</p>
+  </footer>
+</main>
+</body>
+</html>
