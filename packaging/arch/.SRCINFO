@@ -1,0 +1,19 @@
+pkgbase = phoneclip
+	pkgdesc = Take a photo on your phone, paste it on your Wayland desktop (QR code, no app, no cloud)
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/example/phoneclip
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = cargo
+	depends = wl-clipboard
+	depends = libxkbcommon
+	depends = gcc-libs
+	depends = glibc
+	optdepends = libnotify: desktop notifications
+	options = !lto
+	source = phoneclip-0.1.0.tar.gz::https://github.com/example/phoneclip/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = phoneclip

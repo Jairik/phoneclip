@@ -1,0 +1,43 @@
+# Maintainer: Your Name <you@example.com>
+pkgname=phoneclip
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Take a photo on your phone, paste it on your Wayland desktop (QR code, no app, no cloud)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/example/phoneclip"
+license=('MIT')
+depends=('wl-clipboard' 'libxkbcommon' 'gcc-libs' 'glibc')
+makedepends=('cargo')
+optdepends=('libnotify: desktop notifications')
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP') # replace with the real checksum when publishing
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo test --frozen --lib
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/phoneclip "$pkgdir/usr/bin/phoneclip"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 config.example.toml "$pkgdir/usr/share/doc/$pkgname/config.example.toml"
+  install -Dm644 contrib/hyprland/phoneclip.lua "$pkgdir/usr/share/doc/$pkgname/hyprland/phoneclip.lua"
+  install -Dm644 contrib/hyprland/phoneclip.conf "$pkgdir/usr/share/doc/$pkgname/hyprland/phoneclip.conf"
+}

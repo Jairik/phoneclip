@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>phoneclip</title>
+<link rel="stylesheet" href="styles.css">
+<script src="capture.js" defer></script>
+</head>
+<body data-preview="{{PREVIEW}}" data-multi="{{MULTI}}" data-max-bytes="{{MAX_BYTES}}">
+<main>
+  <h1>Send a photo to your computer</h1>
+
+  <div id="pick" class="stack">
+    <label class="btn primary" id="camera-label">
+      Take Photo
+      <input id="camera" class="vh" type="file" accept="image/*" capture="environment">
+    </label>
+    <label class="btn" id="library-label">
+      Choose Image
+      <input id="library" class="vh" type="file" accept="image/*">
+    </label>
+  </div>
+
+  <figure id="preview" hidden><img id="preview-img" alt="Selected image"></figure>
+
+  <div id="confirm" class="stack" hidden>
+    <button id="send" class="btn primary" type="button">Send to computer</button>
+    <button id="discard" class="btn" type="button">Choose another</button>
+  </div>
+
+  <div id="progress" hidden>
+    <progress id="bar" max="100" value="0"></progress>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <button id="retry" class="btn" type="button" hidden>Try again</button>
+</main>
+<noscript><p class="err">This page needs JavaScript to send the photo.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# ~/.config/phoneclip/config.toml  (all keys optional; CLI flags override)
+# Only a TOML subset is supported: [sections], key = value, strings,
+# integers, booleans and # comments.
+
+[server]
+timeout_seconds = 60
+port = 0               # 0 = random free port; set a fixed one if a firewall is active
+interface = "auto"     # or "wlan0", "enp3s0", "tailscale0", ...
+# bind = "192.168.1.100"      # exact address to listen on (overrides interface)
+# advertise = "desktop.lan"   # host name put in the QR code (default: bind address)
+tailscale_only = false
+max_upload_mb = 25
+
+[capture]
+preview = false            # confirm each photo on the phone before sending
+multiple = false           # keep accepting images until the session expires
+preserve_quality = true    # false = downscale to max_dimension
+max_dimension = 2560       # longest side in pixels when preserve_quality = false
+max_megapixels = 50        # reject larger images (decompression-bomb guard)
+clipboard_format = "png"   # "png" (pastes everywhere) or "original" (keep JPEG/WebP bytes)
+
+[desktop]
+notifications = true       # notify-send, if installed
+qr_mode = "window"         # or "terminal"

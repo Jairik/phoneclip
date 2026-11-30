@@ -1,0 +1,36 @@
+[package]
+name = "phoneclip"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Use your phone as a camera for your Wayland clipboard: scan a QR code, snap a photo, paste."
+license = "MIT"
+repository = "https://github.com/example/phoneclip"
+readme = "README.md"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "phoneclip"
+path = "src/main.rs"
+
+[features]
+default = ["gui"]
+# Native Wayland QR window (wl_shm software rendering, no toolkit).
+# Build with `--no-default-features` for a terminal-only binary.
+gui = ["dep:smithay-client-toolkit", "dep:font8x8"]
+
+[dependencies]
+libc = "0.2.191"
+qrcodegen = "1.8.0"
+png = "0.18.1"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+smithay-client-toolkit = { version = "0.21.1", default-features = false, features = ["calloop", "xkbcommon"], optional = true }
+font8x8 = { version = "0.3.1", default-features = false, optional = true }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
