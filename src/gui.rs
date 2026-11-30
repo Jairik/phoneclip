@@ -61,14 +61,17 @@ const BTN_H: u32 = 44;
 const MARGIN: u32 = 20;
 const GAP: u32 = 12;
 
-const BG: u32 = 0xFFFF_FFFF;
-const FG: u32 = 0xFF1F_2328;
-const MUTED: u32 = 0xFF6B_7280;
-const OK: u32 = 0xFF15_803D;
-const ERR: u32 = 0xFFB9_1C1C;
-const BTN_BG: u32 = 0xFFF3_F4F6;
-const BTN_HOVER: u32 = 0xFFE5_E7EB;
-const BTN_BORDER: u32 = 0xFFD1_D5DB;
+// Keep QR contrast independent of the popup palette.
+const QR_BG: u32 = 0xFFFF_FFFF;
+const QR_INK: u32 = 0xFF00_0000;
+const BG: u32 = 0xFF25_272A;
+const FG: u32 = 0xFFF2_F0EB;
+const MUTED: u32 = 0xFFAE_B4BE;
+const OK: u32 = 0xFF91_D8AD;
+const ERR: u32 = 0xFFF2_A3A0;
+const BTN_BG: u32 = 0xFF30_343A;
+const BTN_HOVER: u32 = 0xFF3B_4149;
+const BTN_BORDER: u32 = 0xFF6A_717A;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Button {
@@ -334,6 +337,7 @@ impl App {
         c.text_center("Scan with your phone", 22, 2, FG);
 
         // QR code with a 4-module quiet zone, integer module size.
+        c.fill((W - QR_BOX) / 2, QR_TOP, QR_BOX, QR_BOX, QR_BG);
         let n = self.qr.size() as u32;
         let module_px = (QR_BOX * s) / (n + 8);
         let total = module_px * (n + 8);
@@ -347,7 +351,7 @@ impl App {
                         oy + y * module_px,
                         module_px,
                         module_px,
-                        FG,
+                        QR_INK,
                     );
                 }
             }
