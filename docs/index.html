@@ -12,15 +12,22 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <main id="main">
-  <header>
-    <h1>phoneclip</h1>
-    <p class="tagline">Scan a QR code, take a photo, and paste it from your Wayland clipboard.</p>
+  <header class="hero">
+    <div class="intro">
+      <h1>phoneclip</h1>
+      <p class="tagline">Scan a QR code, take a photo, and paste it from your Wayland clipboard.</p>
+      <p class="detail">A small native popup for Wayland desktops. Your phone opens a local capture page over your LAN or tailnet — snap or choose a photo, then paste it anywhere.</p>
+      <ul class="facts" aria-label="Highlights">
+        <li>Native Wayland</li>
+        <li>LAN or Tailscale</li>
+        <li>Charcoal and light themes</li>
+      </ul>
+    </div>
+    <img class="popup" src="popup.png" width="360" height="520"
+         alt="phoneclip popup showing a QR code, a waiting status, and Copy link and Cancel buttons">
   </header>
 
-  <img class="popup" src="popup.png" width="360" height="520"
-       alt="phoneclip popup showing a QR code, a waiting status, and Copy link and Cancel buttons">
-
-  <section aria-labelledby="install">
+  <section class="install" aria-labelledby="install">
     <h2 id="install">Arch Linux</h2>
     <pre><code>git clone git@github.com:Jairik/phoneclip.git
 cd phoneclip
@@ -33,7 +40,6 @@ make install</code></pre>
       <a href="https://github.com/Jairik/phoneclip">Source</a>
       <a href="https://github.com/Jairik/phoneclip/releases">Releases</a>
     </nav>
-    <p class="note">Both require GitHub access.</p>
   </footer>
 </main>
 </body>

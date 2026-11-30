@@ -24,7 +24,7 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  padding: clamp(2.5rem, 8vw, 5rem) 1.25rem;
+  padding: clamp(2.5rem, 7vw, 4.5rem) 1.25rem;
   background: var(--bg);
   color: var(--text);
   font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -32,30 +32,64 @@ body {
   justify-content: center;
 }
 
-main { width: 100%; max-width: 32rem; }
+main { width: 100%; max-width: 56rem; }
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(2rem, 6vw, 4.5rem);
+  align-items: center;
+}
 
 h1 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(2rem, 8vw, 2.75rem);
+  margin: 0 0 0.6rem;
+  font-size: clamp(2.25rem, 7vw, 3.25rem);
   font-weight: 650;
   letter-spacing: -0.035em;
 }
 
 .tagline {
   margin: 0;
-  max-width: 26rem;
-  color: var(--muted);
-  font-size: 1.05rem;
+  max-width: 30rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.2rem);
   text-wrap: balance;
+}
+
+.detail {
+  margin: 0.9rem 0 0;
+  max-width: 34rem;
+  color: var(--muted);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.facts li {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
 }
 
 .popup {
   display: block;
-  width: min(220px, 60vw);
+  width: min(240px, 55vw);
   height: auto;
-  margin: 2.5rem 0;
+  margin: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
+}
+
+.install {
+  margin-top: clamp(3.5rem, 9vw, 5.5rem);
+  max-width: 34rem;
 }
 
 h2 {
@@ -118,6 +152,7 @@ a:hover { text-decoration-color: currentColor; }
   z-index: 1;
 }
 
-@media (max-width: 30rem) {
-  .popup { margin: 2rem 0; }
+@media (max-width: 46rem) {
+  .hero { grid-template-columns: 1fr; }
+  .popup { width: min(220px, 60vw); }
 }
